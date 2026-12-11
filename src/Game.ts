@@ -79,7 +79,7 @@ export class Game {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is not supported');
     this.ctx = ctx;
-    this.enemyFactory = EnemyFactoryProvider.getFactoryFactory().createEnemyFactory();
+    this.enemyFactory = EnemyFactoryProvider.getFactory();
     this.best = this.highScores.getBest();
     this.loadSettings();
     this.bindInput();
