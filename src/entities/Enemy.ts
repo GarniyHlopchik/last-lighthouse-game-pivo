@@ -8,10 +8,16 @@ export abstract class Enemy extends LivingEntity {
   scoreValue = 10;
   color = '#ffffff';
   stunTimer = 0;
+  private readonly unsubscribeFlash: () => void;
 
   constructor(x: number, y: number, radius: number, speed: number, hp: number) {
     super(x, y, radius, speed, hp);
-    GameManager.instance.events.on('flash', this.onFlash);
+    this.unsubscribeFlash = GameManager.instance.events.on('flash', this.onFlash);
+  }
+
+  override dispose(): void {
+    super.dispose();
+    this.unsubscribeFlash();
   }
 
   update(dt: number): void {
@@ -29,6 +35,7 @@ export abstract class Enemy extends LivingEntity {
   }
 
   protected onFlash = (event: FlashEvent): void => {
+    if (this.dead) return;
     if (Utils.distance(this.x, this.y, event.x, event.y) > event.radius + this.radius) return;
     this.stunTimer = 1.2;
     GameManager.instance.game.spawnParticles(this.x, this.y, '#ffffff', 3);

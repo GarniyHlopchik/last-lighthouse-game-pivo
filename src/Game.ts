@@ -3,7 +3,7 @@ import type { FlashEvent } from './EventBus';
 import { GameManager } from './GameManager';
 import { Utils } from './Utils';
 import type { Enemy } from './entities/Enemy';
-import { OilBarrel } from './entities/OilBarrel';
+import { DriftingPickup } from './entities/DriftingPickup';
 import { Particle } from './entities/Particle';
 import { Siren } from './entities/Siren';
 import { EnemyFactoryProvider } from './factories/EnemyFactoryProvider';
@@ -52,7 +52,7 @@ export class Game {
   private spawnTimer = 0;
   private spawnInterval = 1.5;
   private waveBreakTimer = 0;
-  private barrelTimer = 0;
+  private pickupTimer = 0;
   private gameOverTime = 0;
 
   private mouseX = CENTER_X;
@@ -74,6 +74,10 @@ export class Game {
   private showDebug = false;
   private fps = 60;
   private lastFrame = 0;
+  private frameId: number | null = null;
+  private disposed = false;
+  private readonly inputController = new AbortController();
+  private readonly subscriptions: (() => void)[] = [];
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -83,38 +87,56 @@ export class Game {
     this.best = this.highScores.getBest();
     this.loadSettings();
     this.bindInput();
-    GameManager.instance.events.on('flash', (event) => this.onFlash(event));
-    GameManager.instance.events.on('hurt', (event) => this.onHurt(event.amount));
+    this.subscriptions.push(
+      GameManager.instance.events.on('flash', (event) => this.onFlash(event)),
+      GameManager.instance.events.on('hurt', (event) => this.onHurt(event.amount)),
+    );
   }
 
   start(): void {
+    if (this.disposed || this.frameId !== null) return;
     this.lastFrame = performance.now();
-    requestAnimationFrame(this.loop);
+    this.frameId = requestAnimationFrame(this.loop);
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    if (this.frameId !== null) cancelAnimationFrame(this.frameId);
+    this.frameId = null;
+    this.inputController.abort();
+    for (const unsubscribe of this.subscriptions) unsubscribe();
+    this.subscriptions.length = 0;
+    for (const entity of this.entities) entity.dispose();
+    this.entities = [];
+    if (this.audio) void this.audio.close();
   }
 
   private loop = (now: number): void => {
+    if (this.disposed) return;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
     if (dt > 0) this.fps = Utils.lerp(this.fps, 1 / dt, 0.05);
     this.update(dt);
     this.render();
-    requestAnimationFrame(this.loop);
+    if (!this.disposed) this.frameId = requestAnimationFrame(this.loop);
   };
 
   // ---------------------------------------------------------------- input
 
   private bindInput(): void {
-    window.addEventListener('keydown', (event) => this.onKeyDown(event));
+    const options = { signal: this.inputController.signal };
+    window.addEventListener('keydown', (event) => this.onKeyDown(event), options);
     window.addEventListener('mouseup', (event) => {
       if (event.button === 0) this.mouseDown = false;
-    });
+    }, options);
     window.addEventListener('blur', () => {
       this.mouseDown = false;
       if (this.state === 1 || this.state === 3) this.togglePause();
-    });
-    this.canvas.addEventListener('mousemove', (event) => this.onMouseMove(event));
-    this.canvas.addEventListener('mousedown', (event) => this.onMouseDown(event));
-    this.canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    }, options);
+    this.canvas.addEventListener('mousemove', (event) => this.onMouseMove(event), options);
+    this.canvas.addEventListener('mousedown', (event) => this.onMouseDown(event), options);
+    this.canvas.addEventListener('contextmenu', (event) => event.preventDefault(), options);
   }
 
   private onKeyDown(event: KeyboardEvent): void {
@@ -171,13 +193,14 @@ export class Game {
   // ---------------------------------------------------------------- game flow
 
   private newGame(): void {
+    for (const entity of this.entities) entity.dispose();
     GameManager.instance.reset();
     this.entities = [];
     this.particles = [];
     this.flashRings = [];
     this.newRecord = false;
     this.flashRequested = false;
-    this.barrelTimer = 7;
+    this.pickupTimer = 7;
     this.startWave(1);
     this.playSound('start');
   }
@@ -234,7 +257,7 @@ export class Game {
     const player = gm.player;
 
     // lighthouse
-    player.focusing = this.mouseDown && player.oil > 0;
+    player.focusing = this.mouseDown && player.availableOil > 0;
     const targetAngle = Utils.angleTo(player.x, player.y, this.mouseX, this.mouseY);
     this.playerService.rotateBeam(player, targetAngle, dt);
     this.playerService.drainOil(player, dt);
@@ -256,10 +279,10 @@ export class Game {
         this.spawnTimer = this.spawnInterval * Utils.randomRange(0.6, 1.4);
       }
     }
-    this.barrelTimer -= dt;
-    if (this.barrelTimer <= 0) {
-      this.spawnBarrel();
-      this.barrelTimer = Utils.randomRange(11, 16);
+    this.pickupTimer -= dt;
+    if (this.pickupTimer <= 0) {
+      this.spawnPickup();
+      this.pickupTimer = Utils.randomRange(11, 16);
     }
 
     // enemies vs the beam and the island
@@ -279,10 +302,10 @@ export class Game {
         if (Utils.chance(dt * 10)) this.spawnParticles(e.x, e.y, '#fff3c4', 1);
       }
 
-      if (e instanceof OilBarrel) {
-        if (e.x < -40 || e.x > WIDTH + 40) e.dead = true;
+      if (e instanceof DriftingPickup) {
+        if (e.x < -40 || e.x > WIDTH + 40) e.dispose();
       } else if (!(e instanceof Siren) && !e.dead && dist < ISLAND_RADIUS + e.radius) {
-        e.dead = true;
+        e.dispose();
         this.playerService.damage(player, e.damage);
         this.spawnParticles(e.x, e.y, e.color, 20);
       }
@@ -291,7 +314,7 @@ export class Game {
 
     // waves
     if (this.state === 1 && this.spawnQueue.length === 0) {
-      const enemiesLeft = this.entities.filter((e) => !(e instanceof OilBarrel)).length;
+      const enemiesLeft = this.entities.filter((e) => !(e instanceof DriftingPickup)).length;
       if (enemiesLeft === 0) {
         const bonus = 100 * gm.wave;
         gm.score += bonus;
@@ -326,10 +349,11 @@ export class Game {
     this.entities.push(this.enemyFactory.createEnemy(type, x, y));
   }
 
-  private spawnBarrel(): void {
+  private spawnPickup(): void {
+    const type = Utils.chance(0.5) ? 'barrel' : 'beer';
     const x = Utils.chance(0.5) ? -20 : WIDTH + 20;
     const y = Utils.chance(0.5) ? Utils.randomRange(70, 230) : Utils.randomRange(410, 570);
-    this.entities.push(this.enemyFactory.createEnemy('barrel', x, y));
+    this.entities.push(this.enemyFactory.createEnemy(type, x, y));
   }
 
   private randomEdgePoint(): [number, number] {
@@ -503,8 +527,8 @@ export class Game {
 
   private getLampIntensity(player: Player): number {
     if (this.state === 4) return 0.15;
-    if (player.oil <= 0) return 0.4;
-    if (player.oil < 15) return 0.75 + 0.25 * Math.sin(this.time * 25);
+    if (player.availableOil <= 0) return 0.4;
+    if (player.availableOil < 15) return 0.75 + 0.25 * Math.sin(this.time * 25);
     return player.focusing ? 1.15 : 1;
   }
 
@@ -612,9 +636,12 @@ export class Game {
     this.drawBar(ctx, 20, 20, player.hp / player.maxHp, '#ff6b6b', `Маяк ${Math.ceil(player.hp)}`);
     this.drawBar(ctx, 20, 42, player.oil / player.maxOil, '#ffcf6b', `Олива ${Math.floor(player.oil)}`);
     const flashReady = 1 - player.flashCooldown / FLASH_COOLDOWN;
-    const canAfford = player.oil >= FLASH_COST;
+    const canAfford = player.availableOil >= FLASH_COST;
     const flashLabel = flashReady >= 1 && canAfford ? 'Спалах готовий' : 'Спалах';
     this.drawBar(ctx, 20, 64, flashReady, canAfford ? '#e8f1ff' : '#5c6470', flashLabel);
+    if (player.barrelOil > 0) {
+      this.drawText(ctx, `Бочки: ${Math.ceil(player.barrelOil)} оливи (витрата ×0.5)`, 20, 94, 12, '#ffcf6b', 'left');
+    }
 
     this.drawText(ctx, Utils.formatScore(gm.score), WIDTH - 20, 30, 26, '#ffe6a8', 'right', 'bold');
     this.drawText(ctx, `Хвиля ${gm.wave}`, WIDTH - 20, 58, 15, '#cfd8e3', 'right');
@@ -630,7 +657,7 @@ export class Game {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.fillRect(x, y, width, height);
     ctx.fillStyle = color;
-    ctx.fillRect(x, y, width * Math.max(0, fraction), height);
+    ctx.fillRect(x, y, width * Utils.clamp(fraction, 0, 1), height);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
     ctx.lineWidth = 1;
     ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
@@ -674,6 +701,7 @@ export class Game {
       'Затиснута ліва кнопка — вузький далекий промінь (витрачає більше оливи)',
       'Пробіл або права кнопка — спалах навколо маяка',
       'Лови світлом бочки з оливою і гаси сирен, поки вони не випили всю оливу',
+      'Пиво відновлює 50 здоров’я та 50 оливи',
       'P — пауза   ·   M — звук',
     ];
     lines.forEach((line, i) => this.drawText(ctx, line, CENTER_X, 404 + i * 26, 15, '#9fb0c4'));

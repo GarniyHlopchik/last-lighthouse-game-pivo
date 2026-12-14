@@ -1,5 +1,6 @@
 import { GameManager } from '../GameManager';
 import { Utils } from '../Utils';
+import { PlayerService } from '../services/PlayerService';
 import { Enemy } from './Enemy';
 
 export class Siren extends Enemy {
@@ -7,6 +8,7 @@ export class Siren extends Enemy {
   scoreValue = 50;
   color = '#d59bff';
   private song = 0;
+  private readonly playerService = new PlayerService();
 
   constructor(x: number, y: number) {
     super(x, y, 16, 0, 2.5);
@@ -19,7 +21,7 @@ export class Siren extends Enemy {
     super.update(dt);
     this.song += dt;
     const player = GameManager.instance.player;
-    player.oil = Math.max(0, player.oil - 3 * dt);
+    this.playerService.consumeOil(player, 3 * dt);
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
