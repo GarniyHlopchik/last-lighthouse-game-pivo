@@ -1,17 +1,7 @@
 import { CENTER_X, CENTER_Y } from './config';
 import { GameManager } from './GameManager';
-import {
-  angleDiff,
-  angleTo,
-  chance,
-  clamp,
-  distance,
-  formatScore,
-  lerp,
-  randomRange,
-  shuffle,
-} from './utils/MathUtils';
-import { isTouchDevice, vibrate } from './utils/PhoneUtils';
+import { angleTo, lerp } from './utils/MathUtils';
+import { vibrate } from './utils/PhoneUtils';
 import type { Enemy } from './entities/Enemy';
 import { EnemyFactoryProvider } from './factories/EnemyFactoryProvider';
 import type { HighScoreModel } from './highscore/HighScoreModel';

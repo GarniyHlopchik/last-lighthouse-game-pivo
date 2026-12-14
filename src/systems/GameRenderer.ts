@@ -1,7 +1,7 @@
 import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from '../config';
 import { GameManager } from '../GameManager';
 import { randomRange, clamp, formatScore } from '../utils/MathUtils';
-import { isTouchDevice, vibrate } from '../utils/PhoneUtils';
+import { isTouchDevice } from '../utils/PhoneUtils';
 import type { Enemy } from '../entities/Enemy';
 import type { HighScoreModel } from '../highscore/HighScoreModel';
 import type { Player } from '../model/Player';
