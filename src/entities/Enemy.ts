@@ -54,8 +54,8 @@ export abstract class Enemy implements Entity, Steerable {
 
     // body with a wavy tail
     this.drawBody(ctx, r, alpha, time);
-		this.drawEyes(ctx, r);
     this.drawDetails(ctx, r);
+		this.drawEyes(ctx, r);
   }
 
   protected drawBody(
