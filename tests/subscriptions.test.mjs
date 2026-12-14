@@ -28,7 +28,7 @@ const { Wisp } = await import('../src/entities/Wisp.ts');
 const { OilBarrel } = await import('../src/entities/OilBarrel.ts');
 const { BeerBottle } = await import('../src/entities/BeerBottle.ts');
 const { DefaultEnemyFactory } = await import('../src/factories/DefaultEnemyFactory.ts');
-const { Utils } = await import('../src/Utils.ts');
+const { Utils } = await import('../src/utils/Utils.ts');
 const gm = GameManager.instance;
 
 function createGame() {

@@ -1,7 +1,8 @@
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+// import { Utils } from '../utils/Utils';
 import { PlayerService } from '../services/PlayerService';
 import { Enemy } from './Enemy';
+import { hexToRgba } from '../utils/ColorUtils';
 
 export class Siren extends Enemy {
   damage = 0;
@@ -25,11 +26,11 @@ export class Siren extends Enemy {
   }
 
 
-	override drawDetails(ctx: CanvasRenderingContext2D, r: number): void {
+	protected override drawDetails(ctx: CanvasRenderingContext2D, r: number): void {
 		// song rings
 		for (let i = 0; i < 2; i++) {
       const pulse = ((this.song + i * 0.6) % 1.2) / 1.2;
-      ctx.strokeStyle = Utils.hexToRgba(this.color, 0.45 * (1 - pulse));
+      ctx.strokeStyle = hexToRgba(this.color, 0.45 * (1 - pulse));
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(this.x, this.y, r + pulse * 46, 0, Math.PI * 2);

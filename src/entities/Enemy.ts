@@ -1,6 +1,7 @@
 import type { FlashEvent } from '../EventBus';
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+import { hexToRgba } from '../utils/ColorUtils';
+import { distance } from '../utils/MathUtils';
 import type { Entity } from './Entity';
 import { applyVelocity, steerTowards, type Steerable } from './Movement';
 
@@ -44,8 +45,8 @@ export abstract class Enemy implements Entity, Steerable {
 
     // glow
     const glow = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, r * 2.4);
-    glow.addColorStop(0, Utils.hexToRgba(this.color, 0.35 * alpha));
-    glow.addColorStop(1, Utils.hexToRgba(this.color, 0));
+    glow.addColorStop(0, hexToRgba(this.color, 0.35 * alpha));
+    glow.addColorStop(1, hexToRgba(this.color, 0));
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(this.x, this.y, r * 2.4, 0, Math.PI * 2);
@@ -53,7 +54,7 @@ export abstract class Enemy implements Entity, Steerable {
 
     // body with a wavy tail
     const flicker = this.lit && Math.sin(time * 6) > 0;
-    ctx.fillStyle = flicker ? '#ffffff' : Utils.hexToRgba(this.color, alpha);
+    ctx.fillStyle = flicker ? '#ffffff' : hexToRgba(this.color, alpha);
     ctx.beginPath();
     ctx.arc(this.x, this.y, r, Math.PI, 0);
     for (let i = 0; i <= 4; i++) {
@@ -119,7 +120,7 @@ export abstract class Enemy implements Entity, Steerable {
   private readonly onFlash = (event: FlashEvent): void => {
     if (this.dead) return;
 
-    if (Utils.distance(this.x, this.y, event.x, event.y) > event.radius + this.radius) {
+    if (distance(this.x, this.y, event.x, event.y) > event.radius + this.radius) {
       return;
     }
 

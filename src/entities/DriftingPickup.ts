@@ -1,6 +1,6 @@
 import { CENTER_X } from '../config';
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+import { distance } from '../utils/MathUtils';
 import { Enemy } from './Enemy';
 import { Kraken } from './Kraken';
 import { Siren } from './Siren';
@@ -42,7 +42,7 @@ export abstract class DriftingPickup extends Enemy {
     if (!this.chasingEnemy) return;
 
     const hitDist = this.radius + this.chasingEnemy.radius;
-    if (Utils.distance(this.x, this.y, this.chasingEnemy.x, this.chasingEnemy.y) <= hitDist) {
+    if (distance(this.x, this.y, this.chasingEnemy.x, this.chasingEnemy.y) <= hitDist) {
       this.transformIntoKraken(this.chasingEnemy);
     }
   }
@@ -108,7 +108,7 @@ export abstract class DriftingPickup extends Enemy {
         continue;
       }
 
-      const d = Utils.distance(this.x, this.y, entity.x, entity.y);
+      const d = distance(this.x, this.y, entity.x, entity.y);
       if (d < bestDist) {
         bestDist = d;
         closest = entity;
