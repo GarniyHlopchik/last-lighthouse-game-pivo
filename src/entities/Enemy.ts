@@ -53,6 +53,17 @@ export abstract class Enemy implements Entity, Steerable {
     ctx.fill();
 
     // body with a wavy tail
+    this.drawBody(ctx, r, alpha, time);
+		this.drawEyes(ctx, r);
+    this.drawDetails(ctx, r);
+  }
+
+  protected drawBody(
+    ctx: CanvasRenderingContext2D,
+    r: number,
+    alpha: number,
+    time: number,
+  ): void {
     const flicker = this.lit && Math.sin(time * 6) > 0;
     ctx.fillStyle = flicker ? '#ffffff' : hexToRgba(this.color, alpha);
     ctx.beginPath();
@@ -64,17 +75,16 @@ export abstract class Enemy implements Entity, Steerable {
     }
     ctx.closePath();
     ctx.fill();
+  }
 
-    // eyes
+	protected drawEyes(ctx: CanvasRenderingContext2D, r: number): void {
     ctx.fillStyle = '#0b1a2e';
     ctx.beginPath();
     ctx.arc(this.x - r * 0.35, this.y - r * 0.1, r * this.eyeRadius, 0, Math.PI * 2);
     ctx.moveTo(this.x + r * 0.53, this.y - r * 0.1);
     ctx.arc(this.x + r * 0.35, this.y - r * 0.1, r * this.eyeRadius, 0, Math.PI * 2);
     ctx.fill();
-
-    this.drawDetails(ctx, r);
-  }
+	}
 
   protected drawDetails(_ctx: CanvasRenderingContext2D, _r: number): void {}
 
