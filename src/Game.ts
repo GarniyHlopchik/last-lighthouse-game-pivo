@@ -9,8 +9,7 @@ import { Siren } from './entities/Siren';
 import { EnemyFactoryProvider } from './factories/EnemyFactoryProvider';
 import type { IEnemyFactory } from './factories/IEnemyFactory';
 import type { HighScoreModel } from './highscore/HighScoreModel';
-import { HighScoreServiceImpl } from './highscore/HighScoreServiceImpl';
-import type { IHighScoreService } from './highscore/IHighScoreService';
+import { HighScoreService } from './highscore/HighScoreService';
 import type { Player } from './model/Player';
 import { FLASH_COOLDOWN, FLASH_COST, PlayerService } from './services/PlayerService';
 import type { EnemyType } from './types';
@@ -44,7 +43,7 @@ export class Game {
 
   private readonly playerService = new PlayerService();
   private readonly enemyFactory: IEnemyFactory;
-  private readonly highScores: IHighScoreService = new HighScoreServiceImpl();
+  private readonly highScores = new HighScoreService();
   private best: HighScoreModel | null = null;
   private newRecord = false;
 
