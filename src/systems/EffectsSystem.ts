@@ -1,4 +1,4 @@
-import { Utils } from '../Utils';
+import { randomRange } from '../utils/MathUtils';
 import { Particle } from '../entities/Particle';
 
 const MAX_PARTICLES = 1500;
@@ -44,9 +44,9 @@ export class EffectsSystem {
   spawnParticles(x: number, y: number, color: string, count: number): void {
     for (let i = 0; i < count && this.particles.length < MAX_PARTICLES; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = Utils.randomRange(20, 140);
-      const life = Utils.randomRange(0.35, 0.9);
-      const size = Utils.randomRange(1.5, 3.5);
+      const speed = randomRange(20, 140);
+      const life = randomRange(0.35, 0.9);
+      const size = randomRange(1.5, 3.5);
       this.particles.push(new Particle(x, y, color, angle, speed, life, size));
     }
   }

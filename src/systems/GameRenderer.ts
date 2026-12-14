@@ -1,6 +1,7 @@
 import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from '../config';
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+import { randomRange, clamp, formatScore } from '../utils/MathUtils';
+import { isTouchDevice, vibrate } from '../utils/PhoneUtils';
 import type { Enemy } from '../entities/Enemy';
 import type { HighScoreModel } from '../highscore/HighScoreModel';
 import type { Player } from '../model/Player';
@@ -44,8 +45,8 @@ export class GameRenderer {
     ctx.save();
     if (view.effects.shakeTime > 0) {
       ctx.translate(
-        Utils.randomRange(-1, 1) * view.effects.shakePower,
-        Utils.randomRange(-1, 1) * view.effects.shakePower,
+        randomRange(-1, 1) * view.effects.shakePower,
+        randomRange(-1, 1) * view.effects.shakePower,
       );
     }
 
@@ -219,10 +220,10 @@ export class GameRenderer {
       this.drawText(ctx, `Бочки: ${Math.ceil(player.barrelOil)} оливи (витрата ×0.5)`, 20, 94, 12, '#ffcf6b', 'left');
     }
 
-    this.drawText(ctx, Utils.formatScore(gm.score), WIDTH - 20, 30, 26, '#ffe6a8', 'right', 'bold');
+    this.drawText(ctx, formatScore(gm.score), WIDTH - 20, 30, 26, '#ffe6a8', 'right', 'bold');
     this.drawText(ctx, `Хвиля ${gm.wave}`, WIDTH - 20, 58, 15, '#cfd8e3', 'right');
     if (best) {
-      this.drawText(ctx, `Рекорд ${Utils.formatScore(best.score)}`, WIDTH - 20, 80, 13, '#8995a5', 'right');
+      this.drawText(ctx, `Рекорд ${formatScore(best.score)}`, WIDTH - 20, 80, 13, '#8995a5', 'right');
     }
     if (muted) {
       this.drawText(ctx, 'звук вимкнено (M)', WIDTH - 20, HEIGHT - 20, 12, '#8995a5', 'right');
@@ -242,7 +243,7 @@ export class GameRenderer {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.fillRect(x, y, width, height);
     ctx.fillStyle = color;
-    ctx.fillRect(x, y, width * Utils.clamp(fraction, 0, 1), height);
+    ctx.fillRect(x, y, width * clamp(fraction, 0, 1), height);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
     ctx.lineWidth = 1;
     ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
@@ -277,7 +278,7 @@ export class GameRenderer {
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     this.drawText(ctx, 'ОСТАННІЙ МАЯК', CENTER_X, 130, 54, '#ffe6a8', 'center', 'bold');
     this.drawText(ctx, 'Не підпускай привидів до острова', CENTER_X, 180, 18, '#cfd8e3');
-    if (Utils.isTouchDevice()) {
+    if (isTouchDevice()) {
       this.drawText(ctx, 'Для гри потрібні миша і клавіатура', CENTER_X, 212, 14, '#ff9f9f');
     }
 
@@ -295,7 +296,7 @@ export class GameRenderer {
       this.drawText(ctx, 'Enter або клік — почати', CENTER_X, 556, 20, '#ffffff', 'center', 'bold');
     }
     if (best) {
-      const label = `Рекорд: ${Utils.formatScore(best.score)} (хвиля ${best.wave}, ${best.savedAtLabel})`;
+      const label = `Рекорд: ${formatScore(best.score)} (хвиля ${best.wave}, ${best.savedAtLabel})`;
       this.drawText(ctx, label, CENTER_X, 600, 13, '#8995a5');
     }
   }
@@ -319,13 +320,13 @@ export class GameRenderer {
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     this.drawText(ctx, 'МАЯК ЗГАС', CENTER_X, 150, 50, '#ff9f8f', 'center', 'bold');
 
-    const summary = `Рахунок ${Utils.formatScore(gm.score)}   ·   хвиля ${gm.wave}   ·   розвіяно ${gm.kills}`;
+    const summary = `Рахунок ${formatScore(gm.score)}   ·   хвиля ${gm.wave}   ·   розвіяно ${gm.kills}`;
     this.drawText(ctx, summary, CENTER_X, 210, 18, '#cfd8e3');
 
     if (newRecord) {
       this.drawText(ctx, 'Новий рекорд!', CENTER_X, 246, 20, '#ffe6a8', 'center', 'bold');
     } else if (best) {
-      this.drawText(ctx, `Рекорд ${Utils.formatScore(best.score)} (хвиля ${best.wave})`, CENTER_X, 246, 15, '#8995a5');
+      this.drawText(ctx, `Рекорд ${formatScore(best.score)} (хвиля ${best.wave})`, CENTER_X, 246, 15, '#8995a5');
     }
 
     if (time - gameOverTime > 1) {

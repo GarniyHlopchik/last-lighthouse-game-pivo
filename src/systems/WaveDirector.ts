@@ -1,6 +1,7 @@
 import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from '../config';
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+// import { Utils } from '../Utils';
+import { randomRange, distance, angleTo, angleDiff, chance, shuffle, clamp } from '../utils/MathUtils';
 import { DriftingPickup } from '../entities/DriftingPickup';
 import type { Enemy } from '../entities/Enemy';
 import { Siren } from '../entities/Siren';
@@ -46,14 +47,14 @@ export class WaveDirector {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
         this.spawnEnemy(this.spawnQueue.pop()!, entities);
-        this.spawnTimer = this.spawnInterval * Utils.randomRange(0.6, 1.4);
+        this.spawnTimer = this.spawnInterval * randomRange(0.6, 1.4);
       }
     }
 
     this.pickupTimer -= dt;
     if (this.pickupTimer <= 0) {
       this.spawnPickup(entities);
-      this.pickupTimer = Utils.randomRange(11, 16);
+      this.pickupTimer = randomRange(11, 16);
     }
 
     // Entity updates, beam damage, and island collision
@@ -65,14 +66,14 @@ export class WaveDirector {
       e.update(dt);
       if (e.dead) continue;
 
-      const dist = Utils.distance(player.x, player.y, e.x, e.y);
-      const angle = Utils.angleTo(player.x, player.y, e.x, e.y);
+      const dist = distance(player.x, player.y, e.x, e.y);
+      const angle = angleTo(player.x, player.y, e.x, e.y);
       const spread = beamHalfAngle + Math.atan2(e.radius, Math.max(dist, 1));
-      e.lit = dist - e.radius < beamLength && Math.abs(Utils.angleDiff(angle, player.beamAngle)) < spread;
+      e.lit = dist - e.radius < beamLength && Math.abs(angleDiff(angle, player.beamAngle)) < spread;
 
       if (e.lit) {
         e.takeDamage(beamPower * dt);
-        if (Utils.chance(dt * 10)) {
+        if (chance(dt * 10)) {
           this.effects.spawnParticles(e.x, e.y, '#fff3c4', 1);
         }
       }
@@ -106,9 +107,9 @@ export class WaveDirector {
     const queue: EnemyType[] = [];
     const count = 5 + wave * 3;
     for (let i = 0; i < count; i++) {
-      if (wave >= 3 && Utils.chance(Math.min(0.25, 0.06 + wave * 0.02))) {
+      if (wave >= 3 && chance(Math.min(0.25, 0.06 + wave * 0.02))) {
         queue.push('brute');
-      } else if (wave >= 2 && Utils.chance(0.3)) {
+      } else if (wave >= 2 && chance(0.3)) {
         queue.push('runner');
       } else {
         queue.push('wisp');
@@ -116,15 +117,15 @@ export class WaveDirector {
     }
     const sirens = wave >= 4 ? Math.min(3, Math.floor((wave - 2) / 2)) : 0;
     for (let i = 0; i < sirens; i++) queue.push('siren');
-    return Utils.shuffle(queue);
+    return shuffle(queue);
   }
 
   private spawnEnemy(type: EnemyType, entities: Enemy[]): void {
     if (type === 'siren') {
       const angle = Math.random() * Math.PI * 2;
-      const dist = Utils.randomRange(200, 250);
+      const dist = randomRange(200, 250);
       const x = CENTER_X + Math.cos(angle) * dist;
-      const y = Utils.clamp(CENTER_Y + Math.sin(angle) * dist, 50, HEIGHT - 50);
+      const y = clamp(CENTER_Y + Math.sin(angle) * dist, 50, HEIGHT - 50);
       entities.push(this.enemyFactory.createEnemy(type, x, y));
       this.effects.spawnParticles(x, y, '#d59bff', 24);
       return;
@@ -134,9 +135,9 @@ export class WaveDirector {
   }
 
   private spawnPickup(entities: Enemy[]): void {
-    const type = Utils.chance(0.5) ? 'barrel' : 'beer';
-    const x = Utils.chance(0.5) ? -20 : WIDTH + 20;
-    const y = Utils.chance(0.5) ? Utils.randomRange(70, 230) : Utils.randomRange(410, 570);
+    const type = chance(0.5) ? 'barrel' : 'beer';
+    const x = chance(0.5) ? -20 : WIDTH + 20;
+    const y = chance(0.5) ? randomRange(70, 230) : randomRange(410, 570);
     entities.push(this.enemyFactory.createEnemy(type, x, y));
   }
 
