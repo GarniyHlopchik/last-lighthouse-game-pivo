@@ -18,7 +18,7 @@ export abstract class DriftingPickup extends Enemy {
   private chasingEnemy: Enemy | null = null;
 
   constructor(x: number, y: number) {
-    super(x, y, 12, 36, 0.6);
+    super(x, y, 12, 18, 0.6);
     this.direction = x < CENTER_X ? 1 : -1;
   }
 
