@@ -18,6 +18,7 @@ export abstract class Enemy implements Entity, Steerable {
   scoreValue = 10;
   color = '#ffffff';
   stunTimer = 0;
+  chaseTarget: { x: number; y: number } | null = null;
 
   private readonly unsubscribeFlash: () => void;
 
@@ -45,8 +46,8 @@ export abstract class Enemy implements Entity, Steerable {
   }
 
   move(dt: number): void {
-    const { player } = GameManager.instance;
-    steerTowards(this, player.x, player.y);
+    const target = this.chaseTarget ?? GameManager.instance.player;
+    steerTowards(this, target.x, target.y);
     applyVelocity(this, dt);
   }
 
